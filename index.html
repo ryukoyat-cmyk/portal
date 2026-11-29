@@ -135,6 +135,45 @@
       .link-card { aspect-ratio: 1 / 1; padding: 10px 6px; }
       .link-desc { display: none; }
     }
+  
+    .meal-source { position:relative; z-index:1; margin:10px 0 0; font-size:11px; line-height:1.5; }
+    .meal-list { list-style:none; margin:0; padding:0; }
+    .meal-list li { padding:3px 0; }
+    .meal-calories { margin:12px 0 0; font-size:.85em; }
+    .meal-note { font-size:11px; line-height:1.5; }
+    .meal-retry { border:0; border-radius:10px; padding:10px 14px; margin-top:12px; background:#fff; color:var(--ink); cursor:pointer; }
+    @media (max-width: 1024px), (max-height: 620px) {
+      :root { --u:7px; }
+      body { overflow:auto; background-attachment:scroll; }
+      .page { height:auto; min-height:100svh; width:min(940px, calc(100% - 32px)); padding:24px 0; grid-template-rows:auto auto auto; }
+      h1 { white-space:normal; font-size:clamp(26px,4vw,38px); }
+      .layout { grid-template-columns:1fr; }
+      .side { display:grid; grid-template-columns:1fr 1fr; align-items:stretch; }
+      .links { width:100%; }
+      .link-grid { grid-template-rows:none; grid-auto-rows:minmax(140px,auto); }
+      .meal { min-height:0; }
+      .meal-box { min-height:120px; overflow:visible; font-size:15px; }
+      .intro { font-size:14px; }
+      .link-name { font-size:14px; }
+      footer { font-size:11px; }
+    }
+    @media (max-width:600px) {
+      .page { width:calc(100% - 24px); gap:20px; padding:20px 0; }
+      .side { grid-template-columns:1fr; gap:16px; }
+      .clock { padding:18px; }
+      .clock-date { font-size:15px; }
+      .clock-week { font-size:12px; }
+      .hm { font-size:44px; }
+      .ampm,.sec { font-size:16px; }
+      .meal,.links { padding:20px; border-radius:20px; }
+      .meal h2,.section-head h2 { font-size:23px; }
+      .section-head p { font-size:13px; line-height:1.5; }
+      .link-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; grid-auto-rows:minmax(140px,auto); }
+      .link-card { aspect-ratio:auto; padding:16px 8px; }
+      .logo { width:56px; margin-bottom:8px; }
+      .link-desc { display:block; font-size:11px; }
+    }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
   </style>
 </head>
 <body>
@@ -158,7 +197,7 @@
       <article class="panel meal">
         <p class="eyebrow">TODAY'S MENU</p>
         <h2>오늘의 식단</h2>
-        <div class="meal-box" aria-label="식단 표시 영역"></div>
+        <div class="meal-box" id="meal-box" aria-live="polite">식단을 불러오는 중이에요.</div><p class="meal-source">전주초등학교 · 중식 · 나이스 교육정보 개방 포털</p>
       </article>
       </div>
 
@@ -207,6 +246,28 @@
         $("clock-s").textContent = pad(d.getSeconds());
       }
 
+      async function loadMeal() {
+        var box = $('meal-box');
+        box.textContent = '식단을 불러오는 중이에요.';
+        try {
+          var response = await fetch('api/meal', { signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error();
+          var data = await response.json();
+          box.replaceChildren();
+          if (!data.menu.length) { box.textContent = '오늘은 등록된 급식이 없어요.'; return; }
+          var list = document.createElement('ul'); list.className = 'meal-list';
+          data.menu.forEach(function (item) { var li = document.createElement('li'); li.textContent = item; list.appendChild(li); });
+          box.appendChild(list);
+          var calories = document.createElement('p'); calories.className = 'meal-calories'; calories.textContent = data.calories; box.appendChild(calories);
+          var note = document.createElement('p'); note.className = 'meal-note'; note.textContent = '괄호 안 숫자는 알레르기 유발 식재료 번호예요. 알레르기가 있다면 학교 식단표를 확인해 주세요.'; box.appendChild(note);
+        } catch {
+          box.textContent = '식단을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+          var retry = document.createElement('button'); retry.className = 'meal-retry'; retry.textContent = '다시 불러오기'; retry.onclick = loadMeal; box.appendChild(retry);
+        }
+      }
+      loadMeal();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) loadMeal(); });
+      setInterval(loadMeal, 300000);
       tick();
       setTimeout(function () { tick(); setInterval(tick, 1000); }, 1000 - (Date.now() % 1000));
     })();
