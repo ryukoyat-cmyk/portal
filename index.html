@@ -174,6 +174,18 @@
       .link-desc { display:block; font-size:11px; }
     }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+  
+    /* Keep the complete menu visible with strong contrast. */
+    .side { overflow:visible; }
+    .meal { overflow:visible; min-height:min-content; }
+    .meal-box { flex:0 0 auto; min-height:0; overflow:visible; background:rgba(30,20,70,.48); border-color:rgba(255,255,255,.24); color:#fff8e8; font-weight:650; font-size:clamp(13px,1.1vw,18px); line-height:1.55; }
+    .meal-list li { padding:2px 0; overflow-wrap:anywhere; }
+    @media (min-width:1025px) and (min-height:621px) {
+      .meal { padding:clamp(14px,2vh,26px); }
+      .meal h2 { margin-bottom:12px; }
+      .meal-box { padding:clamp(10px,1.5vh,18px); }
+    }
+    @media (max-width:1024px), (max-height:620px) { .meal-box { font-size:16px; } }
   </style>
 </head>
 <body>
@@ -197,7 +209,7 @@
       <article class="panel meal">
         <p class="eyebrow">TODAY'S MENU</p>
         <h2>오늘의 식단</h2>
-        <div class="meal-box" id="meal-box" aria-live="polite">식단을 불러오는 중이에요.</div><p class="meal-source">전주초등학교 · 중식 · 나이스 교육정보 개방 포털</p>
+        <div class="meal-box" id="meal-box" aria-live="polite">식단을 불러오는 중이에요.</div>
       </article>
       </div>
 
@@ -256,10 +268,8 @@
           box.replaceChildren();
           if (!data.menu.length) { box.textContent = '오늘은 등록된 급식이 없어요.'; return; }
           var list = document.createElement('ul'); list.className = 'meal-list';
-          data.menu.forEach(function (item) { var li = document.createElement('li'); li.textContent = item; list.appendChild(li); });
+          data.menu.forEach(function (item) { var li = document.createElement('li'); li.textContent = item.replace(/\s*\([\d.\s]+\)/g, '').trim(); list.appendChild(li); });
           box.appendChild(list);
-          var calories = document.createElement('p'); calories.className = 'meal-calories'; calories.textContent = data.calories; box.appendChild(calories);
-          var note = document.createElement('p'); note.className = 'meal-note'; note.textContent = '괄호 안 숫자는 알레르기 유발 식재료 번호예요. 알레르기가 있다면 학교 식단표를 확인해 주세요.'; box.appendChild(note);
         } catch {
           box.textContent = '식단을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
           var retry = document.createElement('button'); retry.className = 'meal-retry'; retry.textContent = '다시 불러오기'; retry.onclick = loadMeal; box.appendChild(retry);
